@@ -4,6 +4,45 @@ Technické poznámky k úpravám forku proti upstreamu Open WebUI – co se při
 zachovat. Uživatelský přehled novinek (česky) je v `CHANGELOG.md` v sekci „Co je nového“ – ten se ukazuje
 v okně po aktualizaci, proto sem patří technika a tam lidská řeč.
 
+## [0.14.0] - 2026-12-08
+
+- Merge upstream `v0.14.0` (tag) přímo z naší `v0.13.3` – přeskočili jsme `0.13.4` a `0.13.5` jako samostatné fork
+  verze, mergovalo se najednou (1323 commitů). **13 nových migrací**, jeden head `3b7e1c9a5f20` (hash API klíčů –
+  `irreversible`, ukládá jen SHA-256 + hint `sk-…abcd`). `0.13.5` navíc přesouvá historii chatu do vlastní tabulky
+  zpráv (`5e7a2c9d4b13`) – velká konverze dat při startu. **Záloha DB před nasazením povinná.**
+- Konflikty: `Dockerfile`, `backend/open_webui/main.py`, `backend/open_webui/routers/openai.py`,
+  `backend/open_webui/utils/middleware.py`, `CalendarSidebar.svelte` (modify/delete),
+  `src/routes/(app)/calendar/+page.svelte`, `static/static/apple-touch-icon.png`, cs-CZ.
+- `Dockerfile`: upstream změnil `ENV NODE_OPTIONS=...` na prázdný `ARG NODE_OPTIONS` (nastavuje CI přes
+  `--build-arg`). Dali jsme `ARG NODE_OPTIONS="--max-old-space-size=6144"` → zachovává náš default, ale lze přepsat.
+- `main.py`: vedle našich `UMAMI_WEBSITE_ID`/`UMAMI_SCRIPT_URL` přidán upstream `MALLOC_RELEASE_THRESHOLD`/
+  `MALLOC_TRIM_INTERVAL` (nové nastavení uvolňování paměti po špičkách – relevantní pro náš RAM-omezený server).
+- `routers/openai.py`: náš `apply_cached_context` import ponechán vedle nového `bearer_auth_header`.
+- `utils/middleware.py`: upstream **přesunul** blok `skill_tools_enabled` preload (a přidal nový `preload_memory`
+  blok) z místa před `normalize_messages_for_model` na místo až za kompakcí kontextu. Náš patch (pipe funkce
+  Google Gemini/NZÚ – skrytý kontext do system promptu místo `tool_calls`/role `tool`) byl **přesunut na nové
+  místo** za `preload_skills`, jinak beze změny. Import `airis_chyby.cesky_kredit` zkombinován s rozšířeným
+  `utils.memory` importem (`get_memory_folder`, `memory_context_enabled`).
+- `CalendarSidebar.svelte` smazán (upstream kalendář kompletně přepsal – `Calendar.svelte` wrapper, CalDAV sync,
+  denní/týdenní pohled, sdílení kalendáře); fork v tomto souboru nikdy nic neměnil → smazání přijato bez náhrady.
+  `calendar/+page.svelte` vzat celý z upstreamu (tenký wrapper `<Calendar />`) – fork zde také nic neměnil.
+- `static/static/apple-touch-icon.png`: binární konflikt, ponechána naše verze (Airis branding), upstream měnil
+  svou vlastní ikonu.
+- `backend/requirements.txt` / `pyproject.toml`: upstream **odstranil `unstructured`, `preshed`, `pypandoc`**
+  (nahrazeno vestavěnými čtečkami EPUB/ODT/MSG) – ověřeno, že `unstructured`/`pypandoc` už nikde v kódu nejsou
+  importované, náš pin `preshed==3.0.13` (transitivně přes `unstructured`→spaCy) je tím pádem zbytečný a smazán
+  spolu s nimi. `google-genai==1.66.0` (fork patch, Google pipe funkce) beze změny přežil merge. `fastapi`
+  0.136.3→0.163.2, `redis` 8.0.1→8.2.0 (jen verze, žádné API změny v našem kódu).
+- cs-CZ: sloučeno skriptem (`merge_i18n.py`) – klíčová sada z upstreamu (5659 klíčů), naše existující hodnota má
+  přednost (4525 klíčů), 1134 nových klíčů doplnil upstream svým vlastním CZ překladem, 196 našich klíčů zaniklo
+  (upstream přejmenoval/restrukturalizoval, hlavně `settings.admin.images.*` reorganizace). Placeholdery `{{...}}`
+  ověřeny beze skutečných neshod (greeting klíče `chat.placeholder.greeting.*` mají `{{name}}` jen v hodnotě, to je
+  normální).
+- Fork patche beze změny (allow-modals, cached_context, create_skill/update_skill_files list[dict], airis_chyby,
+  iframe, Umami, google-genai, CalendarSidebar/UserMenu zmíněno výše, b7c8d9e0f1a2, pipe kontext).
+- Pozn.: lokální větev `upgrade-v0.12.5` byla zastaralá (nikdy nedotažená) – skutečná `main`/`origin/main` byla už
+  na `v0.13.3`. Tento merge tedy skutečně skočil 0.13.3 → 0.14.0, ne 0.12.5 → 0.14.0.
+
 ## [0.13.3] - 2026-11-09
 
 - Merge upstream v0.13.3 (tag), bez konfliktů, bez migrací, beze změn requirements. Upstream měnil jen pt-BR,
