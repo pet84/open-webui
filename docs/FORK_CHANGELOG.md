@@ -42,6 +42,24 @@ v okně po aktualizaci, proto sem patří technika a tam lidská řeč.
   iframe, Umami, google-genai, CalendarSidebar/UserMenu zmíněno výše, b7c8d9e0f1a2, pipe kontext).
 - Pozn.: lokální větev `upgrade-v0.12.5` byla zastaralá (nikdy nedotažená) – skutečná `main`/`origin/main` byla už
   na `v0.13.3`. Tento merge tedy skutečně skočil 0.13.3 → 0.14.0, ne 0.12.5 → 0.14.0.
+- **⚠️ Nová past: `backend/requirements.txt` od 0.14.0 už neřídí instalaci balíčků.** Dockerfile nově instaluje
+  přes `uv pip install --require-hashes -r requirements.lock` (`backend/requirements.lock` /
+  `requirements-slim.lock`, hash-pinned, generují se `backend/update-locks.sh`). Náš `google-genai==1.66.0`
+  pin v `requirements.txt` sice merge přežil beze změny, ale do `.lock` se automaticky nepropsal → `pip`
+  si balíček v image nikdy nenainstaloval → **6 Google pipe funkcí (Gemini pipeline, 5× Notebook/NZÚ) se po
+  nasazení samy deaktivovalo** (`ImportError: cannot import name 'genai' from 'google'`, stejný vzorec jako
+  0.11.4 – viz release-flow bod 6b). Oprava: `uv pip compile requirements.txt --universal --python-version
+  3.12 --generate-hashes --no-header --quiet --override <(echo "torch; python_version < '0'") -o
+  requirements.lock` (process substitution `<(...)` na Windows/Git Bash s `uv` nefunguje –
+  `error: File not found: /proc/.../fd/63` – použít soubor místo `<(...)`), pak `python3 lock-licenses.py`
+  (stahuje licence z PyPI, chvíli trvá). Vedlejší efekt resolveru: `tenacity` 9.2.1→9.1.4 a `websockets`
+  17.4→16.1.1 (google-genai má přísnější horní meze) – očekávané, ne regrese.
+  **Při každém příštím merge zkontrolovat, že `google-genai` je v `requirements.lock`** (`grep
+  "^google-genai" backend/requirements.lock`), jinak se pipe funkce znovu potichu deaktivují.
+  `lock-licenses.py` píše JSON s CRLF na Windows (viz [[python-na-windows-pise-crlf]]) – před commitem
+  normalizovat na LF.
+- Po nasazení opravy nutno v Administraci ručně zapnout zpět (`is_active=1`) všech 6 deaktivovaných funkcí –
+  samy se nezapnou.
 
 ## [0.13.3] - 2026-11-09
 

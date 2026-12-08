@@ -474,6 +474,12 @@
   "url": "https://pypi.org/project/google-crc32c/"
  },
  {
+  "name": "google-genai",
+  "version": "1.66.0",
+  "license": "Apache-2.0",
+  "url": "https://pypi.org/project/google-genai/"
+ },
+ {
   "name": "google-re2",
   "version": "1.1.20251105",
   "license": "BSD License",
@@ -1537,8 +1543,8 @@
  },
  {
   "name": "tenacity",
-  "version": "9.2.1",
-  "license": "Apache-2.0",
+  "version": "9.1.4",
+  "license": "Apache Software License",
   "url": "https://pypi.org/project/tenacity/"
  },
  {
@@ -1663,7 +1669,7 @@
  },
  {
   "name": "websockets",
-  "version": "17.4",
+  "version": "16.1.1",
   "license": "BSD-3-Clause",
   "url": "https://pypi.org/project/websockets/"
  },
